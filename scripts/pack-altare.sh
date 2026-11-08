@@ -22,6 +22,46 @@ cp -R dist server package.json package-lock.json "$STAGE/"
 cp -R src/sim src/data "$STAGE/src/"
 rm -rf "$STAGE/server/data" "$STAGE/server/data-backups"
 
+# Altare's "Generic - Node.js" template always runs `npm install` then `ts-node --esm index.js`
+# (MAIN_FILE can't be changed from altr), and ts-node needs typescript installed next to it.
+node -e '
+  const fs = require("fs"), f = process.argv[1], p = JSON.parse(fs.readFileSync(f, "utf8"));
+  p.dependencies = Object.fromEntries(Object.entries({ ...p.dependencies, typescript: "^5.9.3" }).sort());
+  fs.writeFileSync(f, JSON.stringify(p, null, 2) + "\n");' "$STAGE/package.json"
+printf 'omit=dev\nfund=false\naudit=false\n' > "$STAGE/.npmrc"
+cat > "$STAGE/tsconfig.json" <<'EOF'
+{
+  "compilerOptions": { "module": "NodeNext", "moduleResolution": "NodeNext", "target": "ES2022", "allowJs": false },
+  "ts-node": { "transpileOnly": true, "esm": true }
+}
+EOF
+cat > "$STAGE/index.js" <<'EOF'
+// Altare's Node.js template always starts /home/container/index.js; the real entry point is
+// server/start.js. `altr files put` only transfers text, so scripts/upload-altare.sh sends binary
+// assets as base64 `<file>.b64`, decoded here before the server starts.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.dirname(fileURLToPath(import.meta.url));
+const skip = new Set(['node_modules', '.npm', '.git']);
+let decoded = 0;
+(function walk(dir) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) { if (!skip.has(e.name)) walk(p); }
+    else if (e.name.endsWith('.b64')) {
+      fs.writeFileSync(p.slice(0, -4), Buffer.from(fs.readFileSync(p, 'utf8'), 'base64'));
+      fs.unlinkSync(p);
+      decoded++;
+    }
+  }
+})(root);
+if (decoded) console.log(`decoded ${decoded} uploaded binary files`);
+
+await import('./server/start.js');
+EOF
+
 cat > "$STAGE/.env" <<EOF
 NODE_ENV=production
 JWT_SECRET=$(openssl rand -hex 32)

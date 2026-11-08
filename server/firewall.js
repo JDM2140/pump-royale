@@ -162,7 +162,8 @@ const CSP = [
   "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data: blob: https://flagcdn.com",
   "media-src 'self' blob:",
-  "connect-src 'self' ws: wss:",
+  // blob:/data: — GLTFLoader fetches embedded model textures through blob URLs.
+  "connect-src 'self' ws: wss: blob: data:",
   "worker-src 'self' blob:",
   "frame-ancestors 'none'",
   "base-uri 'none'",

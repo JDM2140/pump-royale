@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { surfaceColor, surfaceRoughness, surfaceMetalness, windPosition, SURF } from './shaders.js';
 import { makeUnitMaterial, makeSculptMaterial } from './unitShading.js';
+import { makeGLTFLoader } from './gltf.js';
 /**
  * Procedural low-poly 3D models for every card and tower, built from primitives in the
  * style of the card art (a pale round-headed mascot in costumes), plus the animator that
@@ -1134,8 +1135,7 @@ function autoSkin(geometry, bones, grips) {
 
 /** Loads and auto-rigs the sculpted units (procedural models stay as the fallback). */
 async function loadUnitModels() {
-  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
-  const loader = new GLTFLoader();
+  const loader = await makeGLTFLoader();
   await Promise.all(
     Object.entries(UNIT_MODELS).map(async ([id, def]) => {
       const gltf = await loader.loadAsync(def.url);
@@ -1490,8 +1490,7 @@ const CREW_RIGS = {
 /** Loads the sculpted towers and units (called during boot; procedural models are the fallback). */
 export async function loadTowerModels() {
   const units = loadUnitModels().catch((e) => console.warn('unit models', e));
-  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
-  const loader = new GLTFLoader();
+  const loader = await makeGLTFLoader();
   await Promise.all(
     Object.entries(TOWER_MODELS).map(async ([kind, def]) => {
       const gltf = await loader.loadAsync(def.url);
@@ -1543,13 +1542,13 @@ export async function loadTowerModels() {
         if (!o.isMesh) return;
         o.castShadow = true;
         o.receiveShadow = true;
-        o.material.map.anisotropy = 8;
+        if (o.material.map) o.material.map.anisotropy = 8;
       });
       const red = holder.clone(true);
       red.traverse((o) => {
         if (!o.isMesh) return;
         o.material = o.material.clone();
-        o.material.map = recolorForRed(o.material.map);
+        if (o.material.map) o.material.map = recolorForRed(o.material.map);
       });
       towerModels[kind] = { teams: [holder, red], top: size.y * scale, half: wallHalfWidth(src, size.y), crew: crew.height ? crew : null };
     }),

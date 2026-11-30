@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { makeGLTFLoader } from './gltf.js';
 
 const URLS = { barrel: '/assets/models/barrel.glb', arrow: '/assets/models/fire-arrow.glb', fireball: '/assets/models/fireball.glb' };
 /** Barrel height, arrow length and fireball diameter in world tiles. */
@@ -29,8 +30,7 @@ function toFloat(geometry) {
 /** Loads the Barrel Bomb and Fire Arrows models once (spell art and battle visuals share them). */
 export function loadSpellModels() {
   loading ??= (async () => {
-    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
-    const loader = new GLTFLoader();
+    const loader = await makeGLTFLoader();
     const [barrel, arrow, fireball] = await Promise.all([loader.loadAsync(URLS.barrel), loader.loadAsync(URLS.arrow), loader.loadAsync(URLS.fireball)]);
 
     // Barrel: centred on its middle so it tumbles around its own axis.

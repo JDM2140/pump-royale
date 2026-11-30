@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { makeGLTFLoader } from './gltf.js';
 
 /**
  * Sculpted village buildings (round tower, blue-roof and red-roof houses) cut from one scene.
@@ -11,11 +12,8 @@ const SCALE = 4;
 const templates = {};
 
 export async function loadHouseModels() {
-  const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
-    import('three/addons/loaders/GLTFLoader.js'),
-    import('three/addons/libs/meshopt_decoder.module.js'),
-  ]);
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const [loader, { MeshoptDecoder }] = await Promise.all([makeGLTFLoader(), import('three/addons/libs/meshopt_decoder.module.js')]);
+  loader.setMeshoptDecoder(MeshoptDecoder);
   const gltf = await loader.loadAsync(URL);
   gltf.scene.updateMatrixWorld(true);
   for (const kind of ['tower', 'blue', 'red']) {

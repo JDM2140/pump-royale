@@ -75,7 +75,9 @@ export class Engine {
     this.shakeAmt = 0;
     this.transition = null;
 
-    this.renderer = new THREE.WebGPURenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    // `?webgl` forces the WebGL2 backend (what browsers without WebGPU get).
+    const forceWebGL = new URLSearchParams(location.search).has('webgl');
+    this.renderer = new THREE.WebGPURenderer({ canvas, antialias: true, powerPreference: 'high-performance', forceWebGL });
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     // Always on: WebGPU materials compiled with shadows don't rebuild if this flips at runtime
     // (the scene goes blank), so graphics settings never touch shadows.
@@ -166,7 +168,7 @@ export class Engine {
    */
   applyGraphics() {
     const high = state.settings.graphics === 'high';
-    const dpr = Math.min(window.devicePixelRatio, 2);
+    const dpr = Math.min(window.devicePixelRatio, 1.25);
     this.renderer.setPixelRatio(high ? dpr : dpr * LOW_PIXEL_SCALE);
     this.aoNode.resolutionScale = high ? 0.5 : 0.35;
     this.aoNode.samples.value = high ? 12 : 6;
@@ -420,8 +422,8 @@ export class Engine {
     this.scene.add(new THREE.HemisphereLight(0xdcefff, 0x6a7d4a, 0.75));
     const sun = new THREE.DirectionalLight(0xffecd0, 3.0);
     sun.position.set(-22, 46, 18);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(4096, 4096);
+    sun.castShadow = true; 
+    sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 120 });
     sun.shadow.bias = -0.0005;
     sun.shadow.normalBias = 0.03;

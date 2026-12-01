@@ -34,7 +34,7 @@ const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
 const BATTLE_ELEVATION = THREE.MathUtils.degToRad(50);
 const BATTLE_FOV = 46;
 /** LOW graphics renders at this fraction of HIGH's pixel ratio. */
-const LOW_PIXEL_SCALE = 0.7;
+const LOW_PIXEL_SCALE = 0.6;
 
 /**
  * Owns the WebGPU renderer (WebGL2 fallback), the diorama scene and the camera rig.
@@ -104,14 +104,14 @@ export class Engine {
     const color = scenePass.getTextureNode('output');
     const depth = scenePass.getTextureNode('depth');
     this.aoNode = ao(depth, null, this.camera);
-    this.aoNode.resolutionScale = 0.5;
+    this.aoNode.resolutionScale = 0.35;
     this.aoNode.radius.value = 0.9;
     this.aoNode.thickness.value = 1.2;
     this.aoNode.scale.value = 1.15;
     this.aoNode.samples.value = 12;
     const occlusion = mix(float(1), this.aoNode.getTextureNode().r, 0.9);
     const lit = color.rgb.mul(occlusion);
-    this.bloomNode = bloom(color, 0.4, 0.3, 0.85);
+    this.bloomNode = bloom(color, 0.25, 0.3, 0.85);
     const graded = colorGrade(t3.fromTSL(lit.add(this.bloomNode.rgb), d.vec3f));
     this.pipeline = new THREE.RenderPipeline(this.renderer);
     this.pipeline.outputColorTransform = false;
@@ -168,10 +168,10 @@ export class Engine {
    */
   applyGraphics() {
     const high = state.settings.graphics === 'high';
-    const dpr = Math.min(window.devicePixelRatio, 1.25);
+    const dpr = Math.min(window.devicePixelRatio, 1.15);
     this.renderer.setPixelRatio(high ? dpr : dpr * LOW_PIXEL_SCALE);
-    this.aoNode.resolutionScale = high ? 0.5 : 0.35;
-    this.aoNode.samples.value = high ? 12 : 6;
+    this.aoNode.resolutionScale = high ? 0.45 : 0.30;
+    this.aoNode.samples.value = high ? 10 : 4;
     this.resize();
   }
 
@@ -423,7 +423,7 @@ export class Engine {
     const sun = new THREE.DirectionalLight(0xffecd0, 3.0);
     sun.position.set(-22, 46, 18);
     sun.castShadow = true; 
-    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.mapSize.set(1024, 1024);
     Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 120 });
     sun.shadow.bias = -0.0005;
     sun.shadow.normalBias = 0.03;

@@ -75,9 +75,13 @@ export class Engine {
     this.shakeAmt = 0;
     this.transition = null;
 
-    // `?webgl` forces the WebGL2 backend (what browsers without WebGPU get).
-    const forceWebGL = new URLSearchParams(location.search).has('webgl');
-    this.renderer = new THREE.WebGPURenderer({ canvas, antialias: true, powerPreference: 'high-performance', forceWebGL });
+    // Always use WebGL2 for all players.
+    this.renderer = new THREE.WebGPURenderer({
+    canvas,
+    antialias: true,
+    powerPreference: 'high-performance',
+    forceWebGL: true
+    });
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     // Always on: WebGPU materials compiled with shadows don't rebuild if this flips at runtime
     // (the scene goes blank), so graphics settings never touch shadows.
